@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>组词对对碰</title>
+  <style>
+    body {
+      font-family: "Microsoft YaHei", sans-serif;
+      text-align: center;
+      background: #f7f7f7;
+    }
+    h1 {
+      margin-top: 20px;
+    }
+    #timer {
+      font-size: 24px;
+      margin: 10px;
+    }
+    button {
+      padding: 8px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background-color: #4CAF50;
+      color: white;
+    }
+    #grid {
+      margin: 30px auto;
+      display: grid;
+      grid-template-columns: repeat(4, 80px);
+      grid-template-rows: repeat(2, 80px);
+      gap: 15px;
+      justify-content: center;
+    }
+    .card {
+      background: #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.3s;
+    }
+    .card.selected {
+      background: #ffc107;
+    }
+    .card.matched {
+      background: #4CAF50;
+      color: white;
+      cursor: default;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+      color: #333;
+    }
+    #sentence {
+      margin-top: 30px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+  </style>
+</head>
+<body>
+  <h1>组词对对碰</h1>
+  <div>
+    <span id="timer">00:00</span>
+    <button onclick="startGame()">开始</button>
+  </div>
+  <div id="grid"></div>
+  <div id="result"></div>
+  <div id="sentence"></div>
+
+  <script>
+    const words = ["七","岁","华","语","小","学","年","级"];
+    const pairs = { "七":"岁", "岁":"七", "华":"语", "语":"华", "小":"学", "学":"小", "年":"级", "级":"年" };
+    let selected = [];
+    let matchedCount = 0;
+    let timerInterval = null;
+    let seconds = 0;
+    let matchedWords = [];
+
+    function formatTime(sec) {
+      let m = String(Math.floor(sec / 60)).padStart(2,'0');
+      let s = String(sec % 60).padStart(2,'0');
+      return m + ":" + s;
+    }
+
+    function startTimer() {
+      seconds = 0;
+      document.getElementById("timer").textContent = "00:00";
+      timerInterval = setInterval(() => {
+        seconds++;
+        document.getElementById("timer").textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+
+    function startGame() {
+      // reset
+      document.getElementById("result").innerHTML = "";
+      document.getElementById("sentence").innerHTML = "";
+      matchedCount = 0;
+      matchedWords = [];
+      selected = [];
+      stopTimer();
+      startTimer();
+
+      // shuffle
+      const shuffled = words.sort(() => Math.random() - 0.5);
+
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      shuffled.forEach(ch => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.textContent = ch;
+        div.dataset.char = ch;
+        div.onclick = () => selectCard(div);
+        grid.appendChild(div);
+      });
+    }
+
+    function selectCard(card) {
+      if (card.classList.contains("matched") || card.classList.contains("selected")) return;
+      if (selected.length >= 2) return;
+
+      card.classList.add("selected");
+      selected.push(card);
+
+      if (selected.length === 2) {
+        const [c1, c2] = selected;
+        if (pairs[c1.dataset.char] === c2.dataset.char) {
+          // match success
+          setTimeout(() => {
+            c1.classList.remove("selected");
+            c2.classList.remove("selected");
+            c1.classList.add("matched");
+            c2.classList.add("matched");
+            let word = c1.dataset.char + c2.dataset.char;
+            document.getElementById("result").innerHTML += `<div>${word}</div>`;
+            matchedWords.push(word);
+            matchedCount += 2;
+            selected = [];
+            if (matchedCount === words.length) {
+              stopTimer();
+              showSentence();
+            }
+          }, 400);
+        } else {
+          // mismatch
+          setTimeout(() => {
+            c1.classList.remove("selected");
+            c2.classList.remove("selected");
+            selected = [];
+          }, 600);
+        }
+      }
+    }
+
+    function showSentence() {
+      // 生成句子（可以根据需要调整）
+      let sentence = "七岁的小学生开始学习华语，一年级。";
+      document.getElementById("sentence").textContent = "🎉 全部完成！" + 
+        " 用时 " + formatTime(seconds) + " → " + sentence;
+    }
+  </script>
+</body>
+</html>
